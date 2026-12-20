@@ -2,34 +2,75 @@ name: COBOL Check Automation
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   cobol-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Set up Java
-        uses: actions/setup-java@v2
+      - uses: actions/setup-java@v4
         with:
           java-version: '11'
-          distribution: 'temurin'
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+          distribution: temurin
+
+      - name: Install GnuCOBOL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gnucobol
+
+      - name: Generate and compile NUMBERS tests
+        run: |
+          # Keep generated files and runner settings out of the USS upload.
+          cp -R cobol-check/vs-code-extension/Cobol-check "$RUNNER_TEMP/check"
+          cd "$RUNNER_TEMP/check"
+          mkdir -p Cobol-check/output
+          sed -i 's/^cobolcheck\.test\.run .*/cobolcheck.test.run = false/' config.properties
+          java -jar bin/cobol-check-0.2.19.jar -p NUMBERS
+          test -s 'CC##99.CBL'
+          test ! -s Cobol-check/ParserErrorLog.txt
+          cobc -x -std=ibm -fsingle-quote -fnot-reserved=EVENT -o numtest 'CC##99.CBL'
+
+      - name: Run NUMBERS and verify expected results
+        run: |
+          cd "$RUNNER_TEMP/check"
+          # This example suite tests both passing and deliberately failing assertions.
+          awk '/^[[:space:]]*TestCase / {print (++n), (/\(should fail\)/ ? "FAIL" : "PASS")}' \
+            src/test/cobol/NUMBERS/SymbolicRelationsTest.cut > expected
+          test -s expected
+          rc=0
+          ./numtest > results || rc=$?
+          cat results
+          # COBOL Check returns 4 for assertion failures.
+          if (( rc != 0 && rc != 4 )); then exit "$rc"; fi
+          awk '/^[ *]*(PASS|FAIL):/ {gsub(/[*:.]/, ""); print $2, $1}' results > actual
+          diff -u expected actual
+
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'push'
         with:
-          node-version: '20'
+          node-version: '22'
+
       - name: Install Zowe CLI
-        run: npm install -g @zowe/cli@zowe-v2-lts
-      - name: Run COBOL Check
+        if: github.event_name == 'push'
+        run: npm install -g @zowe/cli@3
+
+      - name: Upload COBOL Check, NUMTEST and JCL to z/OS
+        if: github.event_name == 'push'
         env:
-          ZOWE_USERNAME: ${{ secrets.ZOWE_USERNAME }}
-          ZOWE_PASSWORD: ${{ secrets.ZOWE_PASSWORD }}
           ZOWE_OPT_HOST: 204.90.115.200
-          ZOWE_OPT_PORT: 10443
+          ZOWE_OPT_PORT: '10443'
           ZOWE_OPT_USER: ${{ secrets.ZOWE_USERNAME }}
           ZOWE_OPT_PASSWORD: ${{ secrets.ZOWE_PASSWORD }}
-          ZOWE_OPT_REJECT_UNAUTHORIZED: false
-        run: |
-          chmod +x .github/scripts/zowe_operations.sh
-          .github/scripts/zowe_operations.sh
+          ZOWE_OPT_REJECT_UNAUTHORIZED: 'false'
+        run: bash .github/scripts/zowe_operations.sh
