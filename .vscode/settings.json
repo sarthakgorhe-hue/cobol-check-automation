@@ -1,0 +1,130 @@
+{
+    "projcl-vscode.customSnippets": [
+        {
+            "name": "DD-DSN",
+            "detail": "DD statement with DSN",
+            "description": "Insert a DD statement with data set name and disposition.",
+            "body": [
+                "//${1:DDNAME}   DD DSN=${2:dataset.name},",
+                "//         DISP=${3:(SHR)}$0"
+            ]
+        },
+        {
+            "name": "DD-DUMMY",
+            "detail": "DD DUMMY statement",
+            "description": "Insert a DD DUMMY statement.",
+            "body": "//${1:DDNAME}   DD DUMMY$0"
+        },
+        {
+            "name": "DD-SYSOUT",
+            "detail": "DD SYSOUT statement",
+            "description": "Insert a DD statement for SYSOUT.",
+            "body": "//${1:SYSOUT}   DD SYSOUT=${2:*}$0"
+        },
+        {
+            "name": "EXEC-PGM",
+            "detail": "EXEC PGM statement",
+            "description": "Insert an EXEC statement for a program.",
+            "body": "//${1:STEP01}   EXEC PGM=${2:IEFBR14}$0"
+        },
+        {
+            "name": "IDCAMS Delete VSAM",
+            "detail": "JCL to Delete VSAM Cluster",
+            "description": "JCL to Delete VSAM Cluster",
+            "body": [
+                "//${1:STEPNAME} EXEC PGM=IDCAMS ",
+                "//SYSPRINT DD   SYSOUT=* ",
+                "//SYSIN    DD   * ",
+                "  DELETE    (NAME(${2:HLQ.DATA}.VSAM) CLUSTER ",
+                "/*"
+            ]
+        },
+        {
+            "name": "IDCAMS GDG - Alter",
+            "detail": "Alter a GDG base.",
+            "description": "Alter a GDG base.",
+            "body": [
+                "//${1:STEPNAME} EXEC PGM=IDCAMS ",
+                "//SYSPRINT DD SYSOUT=*",
+                "//SYSIN    DD *",
+                "  ALTER (${2:HLQ.GDG}) LIMIT(50)",
+                "/*"
+            ]
+        },
+        {
+            "name": "IDCAMS GDG - Create",
+            "detail": "Create a GDG base.",
+            "description": "Create a GDG base.",
+            "body": [
+                "//${1:STEPNAME} EXEC PGM=IDCAMS ",
+                "//SYSPRINT DD SYSOUT=*",
+                "//SYSIN    DD *",
+                "  DEFINE GDG - ",
+                "    (NAME(${2:HLQ.GDG}) - ",
+                "    EMPTY - ",
+                "    NOSCRATCH - ",
+                "    LIMIT(15)) ",
+                "/*"
+            ]
+        },
+        {
+            "name": "IDCAMS GDG - Delete",
+            "detail": "Delete a GDG base.",
+            "description": "Delete a GDG base.",
+            "body": [
+                "//${1:STEPNAME} EXEC PGM=IDCAMS ",
+                "//SYSPRINT DD SYSOUT=*",
+                "//SYSIN    DD *",
+                "  DELETE (${2:HLQ.GDG}) GDG FORCE ",
+                "/*"
+            ]
+        },
+        {
+            "name": "IF-THEN-ELSE",
+            "detail": "IF/THEN/ELSE/ENDIF block",
+            "description": "Insert a conditional IF/THEN/ELSE/ENDIF construct.",
+            "body": [
+                "//         IF (${1:RC} = ${2:0}) THEN",
+                "${3://         ELSE}",
+                "//         ENDIF$0"
+            ]
+        },
+        {
+            "name": "JOB CARD",
+            "detail": "Job Card",
+            "description": "Job Card",
+            "body": [
+                "//${1:JOBNAME} JOB ${2:(#ACCT)},'${3:DESCRIPTION}',MSGCLASS=${4:A},CLASS=${5:A},",
+                "// MSGLEVEL=${6:(1,1)},REGION=0M,NOTIFY=${7:&SYSUID.}",
+                "//* ${8:COMMENTS} ",
+                "//*  ",
+                "$0"
+            ]
+        },
+        {
+            "name": "JOB-TEMPLATE",
+            "detail": "JOB statement template",
+            "description": "Insert a complete JOB statement with common parameters.",
+            "body": [
+                "//${1:JOBNAME}  JOB (${2:ACCT}),'${3:DESCRIPTION}',",
+                "//         CLASS=${4:A},MSGCLASS=${5:X},",
+                "//         MSGLEVEL=(1,1),NOTIFY=&SYSUID$0"
+            ]
+        },
+        {
+            "name": "Job/IEBGENER",
+            "detail": "IEBGENER create/load a dataset.",
+            "description": "IEBGENER create/load a dataset.",
+            "body": [
+                "//${1:STEPNAME} EXEC PGM=IEBGENER ",
+                "//SYSPRINT DD SYSOUT=*",
+                "//SYSUT1   DD DSN=${2:IN.DSN},DISP=SHR ",
+                "//SYSUT2   DD DSN=${3:OUT.DSN},DISP=${4:(NEW,CATLG)}, ",
+                "//            DCB=.SYSUT1,SPACE=${5:(TRK,(1,1,10))},DSNTYPE=LIBRARY",
+                "//SYSIN    DD *",
+                "  ${6:OPTIONS}",
+                "/*"
+            ]
+        }
+    ]
+}
