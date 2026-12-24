@@ -1,26 +1,21 @@
-#!/bin/bash
-# zowe_operations.sh
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Convert username to lowercase
-LOWERCASE_USERNAME=$(echo "$ZOWE_USERNAME" | tr '[:upper:]' '[:lower:]')
+: "${ZOWE_OPT_USER:?Set the ZOWE_USERNAME repository secret}"
+: "${ZOWE_OPT_PASSWORD:?Set the ZOWE_PASSWORD repository secret}"
 
-# Check if directory exists, create if it doesn't
-if ! zowe zos-files list uss-files "/z/$LOWERCASE_USERNAME/cobolcheck" &>/dev/null; then
-  echo "Directory does not exist. Creating it..."
-  zowe zos-files create uss-directory "/z/$LOWERCASE_USERNAME/cobolcheck"
-else
-  echo "Directory already exists."
+src=cobol-check/vs-code-extension/Cobol-check
+target="/z/${ZOWE_OPT_USER,,}/cobolcheck"
+hlq=${ZOWE_OPT_USER^^}
+program="$RUNNER_TEMP/check/CC##99.CBL"
+test -s "$program"
+
+if ! zowe zos-files list uss-files "$target" >/dev/null; then
+  zowe zos-files create uss-directory "$target"
 fi
-#ls -R ./cobol-check
-# Upload files
-#SG zowe zos-files upload dir-to-uss "./cobol-check" "/z/$LOWERCASE_USERNAME/cobolcheck" --recursive --binary-files "cobol-check-0.2.9.jar"
-# Upload files
-SRC="./cobol-check/vs-code-extension/Cobol-check"
-zowe zos-files upload dir-to-uss "$SRC" "/z/$LOWERCASE_USERNAME/cobolcheck" \
-  --recursive \
-  --binary-files "cobol-check-0.2.19.jar"
-# Verify upload
-echo "Verifying upload:"
-zowe zos-files list uss-files "/z/$LOWERCASE_USERNAME/cobolcheck"
-zowe zos-files upload file-to-uss "./NUMBERS.JCL" "/z/$LOWERCASE_USERNAME/cobolcheck/NUMBERS.JCL"
-zowe zos-files upload file-to-data-set "./NUMBERS.JCL" "$ZOWE_USERNAME.JCL(NUMBERS)"
+
+zowe zos-files upload dir-to-uss "$src" "$target" \
+  --recursive --binary-files "cobol-check-0.2.19.jar"
+zowe zos-files upload file-to-uss NUMBERS.JCL "$target/NUMBERS.JCL"
+zowe zos-files upload file-to-data-set "$program" "$hlq.CBL(NUMTEST)"
+zowe zos-files upload file-to-data-set NUMBERS.JCL "$hlq.JCL(NUMBERS)"
